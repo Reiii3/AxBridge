@@ -76,6 +76,8 @@ AxManager mengembalikan `moduleDir` sebagai string di sebagian versi dan sebagai
 
 ## Server
 
-Satu file Go yang hanya memakai standard library. `index.html` (halaman tes) ditanam dengan `go:embed`.
+Kode Go yang hanya memakai standard library (plus `androidbinary` untuk metadata APK, dipakai endpoint paket).
+`index.html` (halaman tes) ditanam dengan `go:embed`.
 Penanganan request: `readRequest` (method, content type, token, body, nama env), `buildCmd` (shell atau langsung),
-lalu `doExec` atau `doSpawn`.
+lalu `doExec` atau `doSpawn`. `cli.go` berisi `main`: serving foreground plus subcommand `start`/`stop`/`status`/
+`token`/`url`/`version` yang memungkinkan plugin lain menanam binary ini — lihat `binary/README.md`.

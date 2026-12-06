@@ -75,6 +75,8 @@ plugin/webroot/
 
 ## Server
 
-A single Go file using only the standard library. `index.html` (the test page) is embedded with `go:embed`.
+Go code using only the standard library (plus `androidbinary` for APK metadata, used by the package endpoints).
+`index.html` (the test page) is embedded with `go:embed`.
 Request handling is `readRequest` (method, content type, token, body, env names), `buildCmd` (shell or direct),
-then `doExec` or `doSpawn`.
+then `doExec` or `doSpawn`. `cli.go` holds `main`: foreground serving plus the `start`/`stop`/`status`/`token`/`url`/
+`version` subcommands that let another plugin embed the binary — see `binary/README.md`.
