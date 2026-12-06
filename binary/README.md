@@ -1,5 +1,13 @@
 # AxBridge CLI binary — embed it in your plugin
 
+> ⚠️ **Every command must repeat the same `-data-dir`** (and use the absolute
+> path to *this* binary): `start`, `status`, `token`, `url`, `stop`. The data
+> dir holds the pid, token, saved address and log. Forget it on a later
+> command and it looks in the default folder instead — `status` wrongly says
+> `stopped`, or `token` returns a different folder's token. Newer builds
+> remember the last data dir used next to the binary as a fallback, but
+> always pass it explicitly in scripts. See the golden rule in step 2 below.
+
 One static binary that is both the AxBridge HTTP server **and** a tiny
 service manager. Copy it into your own plugin's folder, start it from your
 `service.sh`, and your users never need the AxBridge plugin installed just to

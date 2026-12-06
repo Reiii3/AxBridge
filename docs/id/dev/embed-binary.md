@@ -1,5 +1,12 @@
 # Tanam binary di plugin kamu
 
+::: warning Selalu ulangi `-data-dir` yang sama
+Berikan **`-data-dir` yang sama** (dan path absolut ke binary *ini*) ke **setiap** command — `start`, `status`,
+`token`, `url`, `stop`. Folder data menyimpan pid, token, alamat tersimpan, dan log; tanpanya, command berikutnya
+melihat folder default dan melaporkan `stopped` atau mengembalikan token folder lain. Build terbaru mengingat
+folder data terakhir yang dipakai di sebelah binary sebagai fallback, tapi di script selalu berikan secara eksplisit.
+:::
+
 Satu binary statis adalah server HTTP AxBridge sekaligus pengelola service kecil. Sertakan di folder plugin kamu
 sendiri, nyalakan dari `service.sh`, dan user tidak perlu memasang plugin AxBridge hanya untuk membuka WebUI kamu.
 `make binary` (lihat [Build dari source](./build)) membuat keduanya:

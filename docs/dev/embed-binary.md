@@ -1,5 +1,12 @@
 # Embed the binary in your plugin
 
+::: warning Always repeat the same `-data-dir`
+Pass the **same `-data-dir`** (and the absolute path to *this* binary) to **every** command — `start`, `status`,
+`token`, `url`, `stop`. The data dir holds the pid, token, saved address and log; without it, later commands look
+in the default folder and report `stopped` or return another folder's token. Newer builds remember the last data
+dir used next to the binary as a fallback, but always pass it explicitly in scripts.
+:::
+
 One static binary is both the AxBridge HTTP server **and** a tiny service manager. Ship it inside your own
 plugin's folder, start it from your `service.sh`, and your users never need the AxBridge plugin installed just to
 open your WebUI. `make binary` (see [Build from source](./build)) creates both:
