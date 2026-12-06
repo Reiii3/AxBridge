@@ -32,8 +32,10 @@ open your WebUI. `make binary` (see [Build from source](./build)) creates both:
    the last data dir next to the binary as a fallback, but always pass it explicitly in scripts. You do **not**
    need to repeat `-port` after `start`: the address is saved in the data dir.
 3. **Use it from your website.** Ship `client/axbridge.js`, point it at your instance with `setBaseUrl(...)`, and
-   get the token by calling `axbridge token -data-dir …` from your WebUI (the same pattern AxBridge's own
-   `ctl.sh` uses), then `setToken(...)`.
+   get the token from your WebUI by calling your embedded binary by its **absolute path** with the **same
+   `-data-dir` as `service.sh`** — e.g. `"$MODDIR/axbridge" token -data-dir "$AXERONDIR/myplugin"` — then
+   `setToken(...)`. Never call a bare `axbridge token`: `PATH` may resolve to another plugin's binary and return
+   that plugin's token instead of yours (or just read `<data-dir>/token` directly).
 
 ## Rules
 

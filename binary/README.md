@@ -80,14 +80,24 @@ Binaries are git-ignored (built, not committed) and version-stamped from
    import { setBaseUrl, setToken, exec, pm } from "./axbridge.js";
 
    setBaseUrl("http://127.0.0.1:8891");
-   setToken(tokenFromYourWebUI); // via ksu.exec: axbridge token -data-dir …
+   setToken(tokenFromYourWebUI); // see below: absolute binary path + same -data-dir
    await exec("id");
    await pm.listPackages("user");
    ```
 
-   Get the token the same way AxBridge's own WebUI does: call
-   `axbridge token -data-dir <data>` from `ksu.exec`, or read
-   `<data>/token` directly. `axbridge url -with-token` prints
+   Get the token from your WebUI with the **absolute path to your embedded
+   binary** and the **same `-data-dir` your `service.sh` uses**:
+
+   ```sh
+   "$MODDIR/axbridge" token -data-dir "$AXERONDIR/myplugin"
+   ```
+
+   Never call a bare `axbridge token`: with several plugins shipping a
+   binary, `PATH` may resolve the name to *another plugin's* binary (whose
+   last-used data dir, and therefore token, is different) — the classic
+   symptom is a token that does not match `<data>/token`. Reading
+   `<data>/token` directly from the shell is equally fine.
+   `axbridge url -data-dir <data> -with-token` prints
    `http://127.0.0.1:8891/#token=…`, handy for opening the built-in test page.
 
 ## Which port?

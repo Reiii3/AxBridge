@@ -33,8 +33,10 @@ sendiri, nyalakan dari `service.sh`, dan user tidak perlu memasang plugin AxBrid
    flag-nya secara eksplisit. Kamu **tidak** perlu mengulang `-port` setelah `start`: alamatnya tersimpan di
    folder data.
 3. **Pakai dari website kamu.** Sertakan `client/axbridge.js`, arahkan ke instance kamu dengan `setBaseUrl(...)`,
-   dan ambil token dengan memanggil `axbridge token -data-dir …` dari WebUI (pola yang sama dengan `ctl.sh`
-   milik AxBridge), lalu `setToken(...)`.
+   dan ambil token dari WebUI dengan memanggil binary tanaman kamu memakai **path absolut** dan **`-data-dir`
+   yang sama dengan `service.sh`** — misalnya `"$MODDIR/axbridge" token -data-dir "$AXERONDIR/myplugin"` — lalu
+   `setToken(...)`. Jangan pernah memanggil `axbridge token` polos: `PATH` bisa menyelesaikan namanya ke binary
+   plugin lain dan mengembalikan token plugin itu, bukan milikmu (atau baca langsung `<data-dir>/token`).
 
 ## Aturan
 
