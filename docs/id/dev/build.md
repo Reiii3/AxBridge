@@ -13,8 +13,8 @@ make host      # binary native di dist/ untuk percobaan lokal
 
 `make binary` menulis `binary/axbridge-arm64` dan `binary/axbridge-arm`: server yang sama plus subcommand
 `start` / `stop` / `status` / `token` / `url`, jadi plugin lain bisa menyertakan binary-nya di folder sendiri dan
-user tidak perlu memasang AxBridge terpisah. Lihat `binary/README.md` di repo untuk aturan embedding-nya (port dan
-folder data unik per plugin).
+user tidak perlu memasang AxBridge terpisah. Lihat [Tanam binary](./embed-binary) dan `binary/README.md` di repo
+untuk aturan embedding-nya (port dan folder data unik per plugin).
 
 ## Jalankan server di komputermu
 

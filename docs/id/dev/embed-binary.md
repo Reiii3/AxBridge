@@ -1,0 +1,57 @@
+# Tanam binary di plugin kamu
+
+Satu binary statis adalah server HTTP AxBridge sekaligus pengelola service kecil. Sertakan di folder plugin kamu
+sendiri, nyalakan dari `service.sh`, dan user tidak perlu memasang plugin AxBridge hanya untuk membuka WebUI kamu.
+`make binary` (lihat [Build dari source](./build)) membuat keduanya:
+
+| File | Untuk |
+| --- | --- |
+| `axbridge-arm64` | ARM 64-bit (`arm64-v8a`) |
+| `axbridge-arm` | ARM 32-bit (ARMv7) |
+
+## Cara menanamnya
+
+1. **Pilih binary sesuai ABI perangkat** di `customize.sh`, seperti plugin AxBridge: simpan yang cocok dengan
+   `$ARCH`, hapus yang lain, ganti namanya menjadi `axbridge`, `chmod 755`.
+2. **Nyalakan dari `service.sh`** dengan port dan folder data yang unik untuk plugin kamu:
+
+   ```sh
+   MODDIR=$(cd "${0%/*}" && pwd)
+   DATA="$AXERONDIR/myplugin"
+   mkdir -p "$DATA"
+   "$MODDIR/axbridge" start -port 8891 -data-dir "$DATA" \
+       -origins https://app.example.com
+   ```
+
+   `start` menjalankan server di background dan menunggu sampai server menjawab di `/health`. Matikan saat
+   uninstall dengan `axbridge stop -data-dir "$DATA"`.
+3. **Pakai dari website kamu.** Sertakan `client/axbridge.js`, arahkan ke instance kamu dengan `setBaseUrl(...)`,
+   dan ambil token dengan memanggil `axbridge token -data-dir …` dari WebUI (pola yang sama dengan `ctl.sh`
+   milik AxBridge), lalu `setToken(...)`.
+
+## Aturan
+
+- **Port unik per plugin.** `8787` milik plugin AxBridge sendiri; pilih port lain supaya keduanya bisa jalan bersama.
+- **Folder data unik per plugin.** Isinya `token`, `axbridge.pid`, `axbridge.log`, `addr`, dan file `origins`
+  opsional. Tanpa `-data-dir` defaultnya `<folder-binary>/axbridge-data`.
+- **Origin yang diizinkan tetap diatur kamu.** Pakai `-origins`, atau satu origin per baris di `<data-dir>/origins`.
+- **Biarkan bind di loopback** (default). Token, allowlist Origin, cek Host, dan syarat content-type JSON berlaku
+  persis seperti binary plugin.
+- Kalau folder plugin `noexec`, copy binary ke `/data/local/tmp` dan jalankan dari sana (lihat pola di
+  `service.sh` plugin AxBridge), lalu berikan `-data-dir` secara eksplisit.
+
+## Command
+
+| Command | |
+| --- | --- |
+| `axbridge serve` | Jalankan server di foreground |
+| `axbridge start` | Jalankan di background, tunggu `/health` |
+| `axbridge stop` / `restart` | Matikan (SIGTERM, lalu SIGKILL) / matikan lalu nyalakan |
+| `axbridge status` | `running (pid …)` atau `stopped` (exit 3 kalau stopped) |
+| `axbridge token` | Cetak token bearer |
+| `axbridge url` | Cetak URL server (`-with-token` menambahkan `#token=…`) |
+| `axbridge version` / `help` | Cetak versi / tampilkan bantuan |
+
+Pemanggilan dengan flag saja (`axbridge -addr … -token-file …`) tetap menjalankan server di foreground, tidak
+berubah. Daftar flag lengkap, environment variable, dan layout folder data ada di `binary/README.md` di
+[repo](https://github.com/Reiii3/AxBridge/blob/main/binary/README.md).
