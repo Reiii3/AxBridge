@@ -25,15 +25,26 @@ open your WebUI. `make binary` (see [Build from source](./build)) creates both:
 
    `start` daemonizes and waits until the server answers on `/health`. Stop it on uninstall with
    `axbridge stop -data-dir "$DATA"`.
+
+   **Pass the same `-data-dir` to every command** (`status`, `token`, `url`, `stop`): that folder holds the pid,
+   token, saved address and log. A bare `status` after `start -data-dir X` looks in the default folder
+   (`<binary-dir>/axbridge-data`) and reports `stopped` even though your server is running — newer builds remember
+   the last data dir next to the binary as a fallback, but always pass it explicitly in scripts. You do **not**
+   need to repeat `-port` after `start`: the address is saved in the data dir.
 3. **Use it from your website.** Ship `client/axbridge.js`, point it at your instance with `setBaseUrl(...)`, and
    get the token by calling `axbridge token -data-dir …` from your WebUI (the same pattern AxBridge's own
    `ctl.sh` uses), then `setToken(...)`.
 
 ## Rules
 
-- **Unique port per plugin.** `8787` belongs to the AxBridge plugin itself; pick another port so both can run.
-- **Unique data dir per plugin.** It holds `token`, `axbridge.pid`, `axbridge.log`, `addr` and an optional
-  `origins` file. Without `-data-dir` it defaults to `<binary-dir>/axbridge-data`.
+- **Which port? Any free one.** The port is just the loopback TCP port your plugin's server listens on; nothing
+  forces `8787` — that is only the AxBridge plugin's own default when `-port` is omitted. Use `8787` only if your
+  plugin is the only AxBridge instance on the device. Otherwise pick your own port (e.g. `8891`) and use it
+  consistently in `service.sh` and `setBaseUrl(...)`: two servers cannot share one port, but two plugins on two
+  ports run side by side. To change the port later, `stop` first, then `start` with the new `-port`.
+- **Unique data dir per plugin, repeated on every command.** It holds `token`, `axbridge.pid`, `axbridge.log`,
+  `addr` and an optional `origins` file. Without `-data-dir` it defaults to `<binary-dir>/axbridge-data` — that
+  default is only correct if you omit the flag consistently from the very first `start`.
 - **Allowed origins stay yours.** Pass `-origins`, or one origin per line in `<data-dir>/origins`.
 - **Keep the loopback bind** (the default). Token, Origin allowlist, Host check and JSON content-type requirements
   apply exactly like the plugin binary.

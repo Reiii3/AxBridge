@@ -146,6 +146,42 @@ func TestRunVersionHelpAndUnknown(t *testing.T) {
 	}
 }
 
+func TestLastDataDirPointer(t *testing.T) {
+	exeDir := t.TempDir()
+	if got := readLastDataDirFrom(exeDir); got != "" {
+		t.Fatalf("empty pointer = %q, want \"\"", got)
+	}
+	want := filepath.Join(t.TempDir(), "runtime")
+	writeLastDataDirTo(exeDir, want)
+	if got := readLastDataDirFrom(exeDir); got != want {
+		t.Fatalf("pointer = %q, want %q", got, want)
+	}
+	// Relative paths in a hand-edited pointer file are not trusted.
+	p := filepath.Join(exeDir, lastDataName)
+	if err := os.WriteFile(p, []byte("relative/path\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := readLastDataDirFrom(exeDir); got != "" {
+		t.Fatalf("relative pointer = %q, want \"\"", got)
+	}
+}
+
+func TestSavedAddr(t *testing.T) {
+	dir := t.TempDir()
+	if got := savedAddr(dir); got != "" {
+		t.Fatalf("missing addr file = %q, want \"\"", got)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "addr"), []byte("127.0.0.1:8899\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := savedAddr(dir); got != "127.0.0.1:8899" {
+		t.Fatalf("savedAddr = %q, want 127.0.0.1:8899", got)
+	}
+	if got := savedAddr(""); got != "" {
+		t.Fatalf("empty dir = %q, want \"\"", got)
+	}
+}
+
 func TestReadPID(t *testing.T) {
 	dir := t.TempDir()
 	p := filepath.Join(dir, "pid")

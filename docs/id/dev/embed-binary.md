@@ -25,15 +25,28 @@ sendiri, nyalakan dari `service.sh`, dan user tidak perlu memasang plugin AxBrid
 
    `start` menjalankan server di background dan menunggu sampai server menjawab di `/health`. Matikan saat
    uninstall dengan `axbridge stop -data-dir "$DATA"`.
+
+   **Berikan `-data-dir` yang sama ke setiap command** (`status`, `token`, `url`, `stop`): folder itu menyimpan
+   pid, token, alamat tersimpan, dan log. `status` tanpa flag setelah `start -data-dir X` akan melihat folder
+   default (`<folder-binary>/axbridge-data`) dan melaporkan `stopped` padahal server kamu sedang jalan — build
+   terbaru mengingat folder data terakhir di sebelah binary sebagai fallback, tapi di script selalu berikan
+   flag-nya secara eksplisit. Kamu **tidak** perlu mengulang `-port` setelah `start`: alamatnya tersimpan di
+   folder data.
 3. **Pakai dari website kamu.** Sertakan `client/axbridge.js`, arahkan ke instance kamu dengan `setBaseUrl(...)`,
    dan ambil token dengan memanggil `axbridge token -data-dir …` dari WebUI (pola yang sama dengan `ctl.sh`
    milik AxBridge), lalu `setToken(...)`.
 
 ## Aturan
 
-- **Port unik per plugin.** `8787` milik plugin AxBridge sendiri; pilih port lain supaya keduanya bisa jalan bersama.
-- **Folder data unik per plugin.** Isinya `token`, `axbridge.pid`, `axbridge.log`, `addr`, dan file `origins`
-  opsional. Tanpa `-data-dir` defaultnya `<folder-binary>/axbridge-data`.
+- **Port-nya yang mana? Bebas, pilih yang kosong.** Port adalah port TCP loopback tempat server plugin kamu
+  listen; tidak ada keharusan `8787` — itu hanya default plugin AxBridge sendiri kalau `-port` tidak diberikan.
+  Pakai `8787` hanya kalau plugin kamu satu-satunya instance AxBridge di perangkat. Selain itu pilih port sendiri
+  (misalnya `8891`) dan pakai konsisten di `service.sh` dan `setBaseUrl(...)`: dua server tidak bisa berbagi satu
+  port, tapi dua plugin di dua port bisa jalan bersamaan. Untuk mengganti port nanti, `stop` dulu, lalu `start`
+  dengan `-port` baru.
+- **Folder data unik per plugin, dan diulang di setiap command.** Isinya `token`, `axbridge.pid`,
+  `axbridge.log`, `addr`, dan file `origins` opsional. Tanpa `-data-dir` defaultnya `<folder-binary>/axbridge-data`
+  — default itu hanya benar kalau flag-nya tidak pernah diberikan sejak `start` pertama.
 - **Origin yang diizinkan tetap diatur kamu.** Pakai `-origins`, atau satu origin per baris di `<data-dir>/origins`.
 - **Biarkan bind di loopback** (default). Token, allowlist Origin, cek Host, dan syarat content-type JSON berlaku
   persis seperti binary plugin.

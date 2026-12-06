@@ -30,6 +30,7 @@ var version = "dev"
 const (
 	defaultAddr   = "127.0.0.1:8787"
 	dataDirName   = "axbridge-data"
+	lastDataName  = ".axbridge-last-data"
 	startTimeout  = 6 * time.Second
 	stopTimeout   = 5 * time.Second
 	healthTimeout = 700 * time.Millisecond
@@ -114,7 +115,7 @@ func parseServerFlags(name string, args []string) (*serverFlags, int) {
 	fs.StringVar(&f.tokenFile, "token-file", "", "where the token is stored (default <data-dir>/token)")
 	fs.StringVar(&f.pidFile, "pid-file", "", "where the pid is written (default <data-dir>/axbridge.pid)")
 	fs.StringVar(&f.dataDir, "data-dir", os.Getenv("AXBRIDGE_DATA"),
-		"runtime folder (default <binary-dir>/"+dataDirName+" for start/stop/status/token/url)")
+		"runtime folder (default: last one used by start, else <binary-dir>/"+dataDirName+")")
 	fs.BoolVar(&f.force, "force", false, "stop even when the pid does not look like this binary")
 	fs.BoolVar(&f.withToken, "with-token", false, "url: append #token=...")
 	fs.Usage = func() {
@@ -183,11 +184,11 @@ Environment:
   AXBRIDGE_TOKEN         use this token instead of reading/generating one
 
 Examples:
-  axbridge start -port 8899 -origins https://app.example.com
-  axbridge status
-  axbridge token
-  axbridge url -with-token
-  axbridge stop
+  axbridge start -port 8899 -data-dir /path/to/data -origins https://app.example.com
+  axbridge status -data-dir /path/to/data   # always repeat the same -data-dir
+  axbridge token -data-dir /path/to/data
+  axbridge url -data-dir /path/to/data -with-token
+  axbridge stop -data-dir /path/to/data
 `, version, dataDirName)
 }
 
@@ -278,6 +279,7 @@ func cmdStatus(args []string) int {
 	pid, err := readPID(cfg.pidFile)
 	if err != nil || !pidAlive(pid) {
 		fmt.Println("stopped")
+		fmt.Fprintf(os.Stderr, "axbridge status: no running server found in %s (pass the same -data-dir used with start)\n", cfg.dataDir)
 		return 3
 	}
 	fmt.Printf("running (pid %d) %s\n", pid, displayURL(cfg.addr))
@@ -296,7 +298,7 @@ func cmdToken(args []string) int {
 	}
 	tok, ok := readToken(cfg.tokenFile)
 	if !ok {
-		fmt.Fprintf(os.Stderr, "axbridge token: no token in %s (start the server first)\n", cfg.tokenFile)
+		fmt.Fprintf(os.Stderr, "axbridge token: no token in %s (start the server first; pass the same -data-dir used with start)\n", cfg.tokenFile)
 		return 1
 	}
 	fmt.Println(tok)
@@ -354,6 +356,7 @@ func resolveServeConfig(f *serverFlags) (*runtimeConfig, error) {
 		if err := os.MkdirAll(dir, 0o700); err != nil {
 			return nil, err
 		}
+		rememberDataDir(dir)
 	}
 	if cfg.tokenFile == "" {
 		cfg.tokenFile = "token"
@@ -395,6 +398,7 @@ func resolveStartConfig(f *serverFlags) (*runtimeConfig, error) {
 	if err := os.MkdirAll(cfg.dataDir, 0o700); err != nil {
 		return nil, err
 	}
+	rememberDataDir(cfg.dataDir)
 	if err := ensureParent(cfg.tokenFile); err != nil {
 		return nil, err
 	}
@@ -443,13 +447,24 @@ func resolveControlConfig(f *serverFlags) (*runtimeConfig, error) {
 func addrFor(f *serverFlags, dataDir string) (string, error) {
 	addr := f.addr
 	if !f.addrSet && dataDir != "" {
-		if b, err := os.ReadFile(filepath.Join(dataDir, "addr")); err == nil {
-			if s := strings.TrimSpace(string(b)); s != "" {
-				addr = s
-			}
+		if s := savedAddr(dataDir); s != "" {
+			addr = s
 		}
 	}
 	return normalizeAddr(addr)
+}
+
+// savedAddr returns the listen address stored by the last start/serve in
+// this data dir, or "" when there is none.
+func savedAddr(dataDir string) string {
+	if dataDir == "" {
+		return ""
+	}
+	b, err := os.ReadFile(filepath.Join(dataDir, "addr"))
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(b))
 }
 
 func normalizeAddr(addr string) (string, error) {
@@ -488,7 +503,50 @@ func defaultDataDir() (string, error) {
 	if exe, err = absPath(exe); err != nil {
 		return "", err
 	}
-	return filepath.Join(filepath.Dir(exe), dataDirName), nil
+	exeDir := filepath.Dir(exe)
+	// Fall back to the data dir last used by start/serve with this binary.
+	// Without this, `start -data-dir X` followed by a bare `status` looks in
+	// the default folder and wrongly reports "stopped". Scripts should still
+	// pass -data-dir explicitly on every command.
+	if d := readLastDataDirFrom(exeDir); d != "" {
+		return d, nil
+	}
+	return filepath.Join(exeDir, dataDirName), nil
+}
+
+// readLastDataDirFrom reads the pointer file that rememberDataDir writes
+// next to the binary. Only absolute paths are trusted.
+func readLastDataDirFrom(exeDir string) string {
+	b, err := os.ReadFile(filepath.Join(exeDir, lastDataName))
+	if err != nil {
+		return ""
+	}
+	d := strings.TrimSpace(string(b))
+	if d == "" || !filepath.IsAbs(d) {
+		return ""
+	}
+	return filepath.Clean(d)
+}
+
+func writeLastDataDirTo(exeDir, dataDir string) {
+	if exeDir == "" || dataDir == "" {
+		return
+	}
+	_ = os.WriteFile(filepath.Join(exeDir, lastDataName), []byte(dataDir+"\n"), 0o644)
+}
+
+// rememberDataDir makes dataDir the default for later status/token/url/stop
+// calls made through this same binary path. Best effort: a read-only binary
+// folder simply keeps the old behavior.
+func rememberDataDir(dataDir string) {
+	exe, err := os.Executable()
+	if err != nil {
+		return
+	}
+	if exe, err = absPath(exe); err != nil {
+		return
+	}
+	writeLastDataDirTo(filepath.Dir(exe), dataDir)
 }
 
 func absPath(p string) (string, error) {
@@ -609,9 +667,10 @@ func processMatches(pid int) bool {
 func stopConfig(cfg *runtimeConfig, force bool) int {
 	pid, err := readPID(cfg.pidFile)
 	if err != nil {
-		// Not running, or a stale/hand-edited pid file. Either way there is
-		// nothing to stop.
+		// Not running in this data dir, or a stale/hand-edited pid file.
+		// Either way there is nothing to stop here.
 		fmt.Println("stopped")
+		fmt.Fprintf(os.Stderr, "axbridge stop: no pid file in %s (pass the same -data-dir used with start)\n", cfg.dataDir)
 		return 0
 	}
 	if !pidAlive(pid) {
@@ -646,8 +705,18 @@ func stopConfig(cfg *runtimeConfig, force bool) int {
 func startConfig(cfg *runtimeConfig) int {
 	if pid, err := readPID(cfg.pidFile); err == nil && pidAlive(pid) {
 		if processMatches(pid) {
+			// Report the address the running server actually saved, not the
+			// one requested this time: a second start with a different port
+			// does not move the running server.
+			addr := cfg.addr
+			if s := savedAddr(cfg.dataDir); s != "" {
+				addr = s
+				if s != cfg.addr {
+					fmt.Fprintf(os.Stderr, "axbridge start: already running on %s; stop it first to change the address\n", displayURL(s))
+				}
+			}
 			fmt.Printf("already running (pid %d)\n", pid)
-			fmt.Printf("url: %s\n", displayURL(cfg.addr))
+			fmt.Printf("url: %s\n", displayURL(addr))
 			return 0
 		}
 		// A recycled PID. Do not touch that process; drop the stale file.
